@@ -1,4 +1,5 @@
 
+const express = require("express");
 const {
   default: makeWASocket,
   useMultiFileAuthState,
@@ -6,6 +7,17 @@ const {
 } = require("@whiskeysockets/baileys");
 
 const pino = require("pino");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.get("/", (req, res) => {
+  res.send("BABAN_MD Bot Server is Running! 🤖");
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("BABAN_MD Server running on port " + PORT);
+});
 
 async function startBot() {
   const { state, saveCreds } =
@@ -19,18 +31,16 @@ async function startBot() {
 
   sock.ev.on("creds.update", saveCreds);
 
-  sock.ev.on("connection.update", async (update) => {
-    const { connection, lastDisconnect } = update;
-
+  sock.ev.on("connection.update", ({ connection, lastDisconnect }) => {
     if (connection === "open") {
-      console.log("BABAN_MD Connected Successfully!");
+      console.log("BABAN_MD Connected!");
     }
 
     if (connection === "close") {
       const code = lastDisconnect?.error?.output?.statusCode;
 
       if (code !== DisconnectReason.loggedOut) {
-        startBot();
+        setTimeout(startBot, 5000);
       } else {
         console.log("Please Pair Again");
       }
@@ -39,8 +49,7 @@ async function startBot() {
 
   sock.ev.on("messages.upsert", async ({ messages }) => {
     const msg = messages[0];
-
-    if (!msg.message || msg.key.fromMe) return;
+    if (!msg?.message || msg.key.fromMe) return;
 
     const jid = msg.key.remoteJid;
     const text = msg.message.conversation ||
@@ -60,14 +69,10 @@ async function startBot() {
 
     if (text === ".menu") {
       await sock.sendMessage(jid, {
-        text: `╭───〔 BABAN_MD 〕───
-│ .ping
-│ .alive
-│ .menu
-╰──────────────────`
+        text: "BABAN_MD MENU\n.ping\n.alive\n.menu"
       });
     }
   });
 }
 
-startBot();
+startBot().catch(console.error);
